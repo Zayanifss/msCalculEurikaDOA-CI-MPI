@@ -162,6 +162,107 @@ Créer un Dockerfile pour chaque microservice au même niveau que le pom.xml
     
 
 
+# DEPLOY
+Le fichier docker-compose.yml est unique et placé à la racine.
+
+## Exemple docker-compose.yml
+    docker compose up -d
+    
+les conteneurs seront réellement lancés.
+
+## d'autres cmd
+    docker restart calculatrice-service
+    docker exec -it gateway-service printenv
+    docker compose logs gateway-service
+    docker logs gateway-service
+    docker compose build --no-cache gateway-service
+    docker compose stop  
+    docker compose down  
+
+
+
+# PIPLINE CI/CD
+
+# GitHub Actions permet d'automatiser les étapes précédentes : Build, Test, Release, Déploiement
+## Remarque
+À partir du pipeline DevOps
+
+Dans GitHub Actions, GitLab CI ou Jenkins, le pipeline peut générer automatiquement :
+
+la version du JAR
+l'image Docker créée
+les commandes de déploiement
+les rapports de tests
+
+et publier ces informations sous forme d'artefacts ou de pages web.
+
+
+mvn test
+→ docker build
+→ docker push
+→ docker compose up
+
+# Deploy : docker-compose.yml à créer sur votre machine
+    services:
+        mysql:
+            image: mysql:8.0
+            container_name: mysql
+        ports:
+          - "3306:3306"
+        environment:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: calculdb1
+
+      eureka-server:
+        image: zayanifss/eureka-service:latest
+        container_name: eureka-server
+        ports:
+          - "8761:8761"
+
+      calculatrice-service:
+        image: zayanifss/calculatrice-service:latest
+        container_name: calculatrice-service
+        ports:
+          - "8084:8084"
+        depends_on:
+          - mysql
+          - eureka-server
+        environment:
+          EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+          SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/calculdb1?createDatabaseIfNotExist=true
+          SPRING_DATASOURCE_USERNAME: root
+          SPRING_DATASOURCE_PASSWORD: root
+
+      calculstatistique-service:
+        image: zayanifss/calculstatistique-service:latest
+        container_name: calculstatistique-service
+        ports:
+          - "8083:8083"
+        depends_on:
+          - eureka-server
+        environment:
+          EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+
+      gateway-service:
+        image: zayanifss/gateway-service:latest
+        container_name: gateway-service
+        ports:
+          - "8181:8181"
+        depends_on:
+          - eureka-server
+        environment:
+          EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+
+docker compose up -d
+
+OU BIEN 
+
+a tester 
+Eureka : http://localhost:8761
+http://localhost:8084/api/calcul/somme?a=125&b=100)
+http://localhost:8083/api/stats/moyenne?a=15&b=16
+
+
 # OPERATE
 Une fois l'application déployée, il faut l'exploiter :
 démarrage
@@ -370,5 +471,8 @@ Titre : Mémoire JVM utilisée
 Ajoutez un troisième panneau : Threads actifs
 PromQL
 jvm_threads_live_threads
+
+Titre : Threads JVM
+
 
 Titre : Threads JVM
