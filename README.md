@@ -162,46 +162,6 @@ Créer un Dockerfile pour chaque microservice au même niveau que le pom.xml
     
 
 
-# DEPLOY
-Le fichier docker-compose.yml est unique et placé à la racine.
-
-## Exemple docker-compose.yml
-    docker compose up -d
-    
-les conteneurs seront réellement lancés.
-
-## d'autres cmd
-    docker restart calculatrice-service
-    docker exec -it gateway-service printenv
-    docker compose logs gateway-service
-    docker logs gateway-service
-    docker compose build --no-cache gateway-service
-    docker compose stop  
-    docker compose down  
-
-
-
-# PIPLINE CI
-
-# GitHub Actions permet d'automatiser les étapes precedantes : Build, Test, Release, Déploiement
-## Remarque
-À partir du pipeline DevOps
-
-Dans GitHub Actions, GitLab CI ou Jenkins, le pipeline peut générer automatiquement :
-
-la version du JAR
-l'image Docker créée
-les commandes de déploiement
-les rapports de tests
-
-et publier ces informations sous forme d'artefacts ou de pages web.
-
-
-mvn test
-→ docker build
-→ docker push
-→ docker compose up
-
 # OPERATE
 Une fois l'application déployée, il faut l'exploiter :
 démarrage
@@ -215,3 +175,200 @@ consultation des logs
     docker compose restart
 
 # MONITOR
+Actuator fournit les métriques et informations de santé nécessaires au monitoring et à l'exploitation DevOps.
+
+
+===========================================
+/actuator/info
+
+Permet de savoir :
+
+quelle version est déployée ;
+quel service est exécuté ;
+quelle équipe en est responsable.
+
+
+================================
+/actuator/health
+
+/actuator/metrics
+
+métriques techniques
+
+
+http://localhost:8083/actuator/prometheus
+
+
+et stocke les métriques dans une base de séries temporelles.
+
+Pour cela, on ajoute généralement :
+
+dans les 2 pom.xml
+<dependency>
+<groupId>io.micrometer</groupId>
+<artifactId>micrometer-registry-prometheus</artifactId>
+</dependency>
+
+
+http://localhost:8083/actuator/prometheus
+
+Prometheus joue le rôle d'observateur :
+
+Rôle de Grafana
+
+Grafana se connecte à Prometheus et affiche :
+
+Configurer prometheus.yml
+
+Vous devez ajouter vos microservices dans la section scrape_configs.
+
+
+scrape_configs:
+
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9091"]
+
+  - job_name: "statistique-service"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["localhost:8083"]
+
+  - job_name: "calculatrice-service"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["localhost:8084"]
+
+
+C:\Users\Corinne_Amel_Zayani\outils\prometheus-3.16.0.windows-amd64>.\prometheus.exe --web.listen-address=:9091
+
+http://localhost:9091/query
+http://localhost:9091/targets
+
+
+http://localhost:9092/graph
+
+
+Dans la zone Expression, tapez :up
+
+
+oU
+
+prometheus.exe --config.file=prometheus.yml
+==========================================
+
+
+Installation de Grafana
+
+https://grafana.com/grafana/download?platform=windows
+
+Téléchargez Grafana Windows.
+Décompressez-le ou installez-le.
+Lancez : grafana-server.exe
+
+
+
+J ai pas installer Grafana je vais utilise docker
+======================
+
+Par défaut Grafana écoute sur : http://localhost:3000
+
+Connexion :
+
+user : admin
+password : admin
+
+passwordNew :adminNew
+
+
+
+========================
+
+
+Vous n'installez ni Prometheus ni Grafana sur Windows.
+
+Shell
+docker run -d --name prometheus -p 9091:9090 prom/prometheus
+Shell
+docker run -d --name grafana -p 3000:3000 grafana/grafana
+
+http://localhost:3000
+http://localhost:3000
+
+
+=================
+
+Étape 4 : Ajouter Prometheus dans Grafana
+
+Dans votre écran Grafana :
+
+Connections
+Add new connection
+Rechercher Prometheus
+Add new data source
+
+
+ 
+
+si Grafana est installé directement sur Windows.
+
+
+http://localhost:9091
+
+
+
+si Grafana est dans Docker.
+
+http://host.docker.internal:9091
+
+
+
+==============
+
+Étape 5 : Créer un Dashboard
+Dashboards → Create Dashboard
+
+Cliquez sur le grand cadre à droite contenant un + bleu :
+
+Panel
+Drag or click to add a panel
+Add Visualization
+Choisir Prometheus
+
+Cliquez sur Code (en bas à droite de la zone de requête).
+Une zone de texte va apparaître.
+Saisissez : up
+
+==================
+
+
+Remplacez :
+New panel
+
+par :
+Disponibilité des microservices
+
+Puis cliquez sur Save.
+
+==================================
+Cliquez sur :
+
+Back
+
+puis :
+add panel
+
+Add visualization
+
+requête / jvm_memory_used_bytes
+
+Titre : Mémoire JVM utilisée
+
+
+=========================
+
+Ajoutez un troisième panneau : Threads actifs
+PromQL
+jvm_threads_live_threads
+
+Titre : Threads JVM
